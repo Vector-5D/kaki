@@ -14,7 +14,7 @@ APP_DIR = os.path.dirname(__file__)
 SAVE_FILE = os.path.join(APP_DIR, "known_kanji.json")
 KANJI_FILE = os.path.join(APP_DIR, "kanji_by_grade.json")
 
-# ── Palette (Kitty Config) ────────────────────────────────────────────────
+# Palette
 BG = "#0d0d0d"
 SURFACE = "#1a1a1a"
 SURFACE2 = "#26262680"
@@ -42,7 +42,7 @@ GRADE_LABELS = {
 GRADE_ORDER = ["1", "2", "3", "4", "5", "6", "8", "9", "10", "other"]
 
 
-# ── Persistence ───────────────────────────────────────────────────────────
+# Persistence
 def load_known_kanji() -> set:
     if os.path.exists(SAVE_FILE):
         try:
@@ -74,7 +74,7 @@ def main(page: ft.Page):
         "NotoJP": "https://fonts.gstatic.com/s/notosansjp/v52/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEi75vY0rw-oME.woff2"
     }
 
-    # ── State ─────────────────────────────────────────────────────────────
+    # State
     known_kanji: set = load_known_kanji()
     kanji_by_grade: dict = load_kanji_by_grade()
     current_tab = [0]  # 0=practice, 1=picker
@@ -94,9 +94,7 @@ def main(page: ft.Page):
     menu_btn_picker = ft.IconButton(icon=ft.Icons.MENU_ROUNDED, icon_color=MUTED, tooltip="Toggle Sidebar",
                                     on_click=toggle_sidebar)
 
-    # ═══════════════════════════════════════════════════════════════════════
     # PRACTICE VIEW
-    # ═══════════════════════════════════════════════════════════════════════
     practice_col = ft.Column(scroll=ft.ScrollMode.AUTO, spacing=0, expand=True)
     no_sent_msg = ft.Text("No matching sentences — add more kanji.", color=MUTED, size=14)
     sent_count_lbl = ft.Text("", size=12, color=MUTED)
@@ -167,8 +165,11 @@ def main(page: ft.Page):
                     ),
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER, alignment=main_align),
             ], spacing=12 if is_focus else 8, horizontal_alignment=cross_align),
-            bgcolor=SURFACE, border=ft.Border.all(width=1, color=BORDER),
-            border_radius=12, padding=32 if is_focus else 20,
+            bgcolor=ft.Colors.TRANSPARENT if is_focus else SURFACE,
+            border=None if is_focus else ft.Border.all(width=1, color=BORDER),
+            border_radius=12 if not is_focus else 0,
+
+            padding=32 if is_focus else 20,
             margin=ft.Margin.only(bottom=12),
         )
 
