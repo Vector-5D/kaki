@@ -71,7 +71,7 @@ def main(page: ft.Page):
     page.bgcolor = BG
     page.padding = 0
     page.fonts = {
-        "NotoJP": "https://fonts.gstatic.com/s/notosansjp/v52/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEi75vY0rw-oME.woff2"
+        "NotoJP": "assets/NotoSansJP-Regular.ttf"
     }
 
     # State
@@ -148,6 +148,21 @@ def main(page: ft.Page):
             alignment=main_align
         )
 
+        next_btn = ft.Container(
+            visible=is_focus,
+            content=ft.ElevatedButton(
+                content=ft.Text("Next", size=16, weight=ft.FontWeight.W_600, color=MUTED),
+                style=ft.ButtonStyle(
+                    bgcolor={"": "#2a2a2a"},
+                    padding=ft.Padding(left=32, top=14, right=32, bottom=14),
+                    shape=ft.RoundedRectangleBorder(radius=12),
+                    elevation=0,
+                ),
+                on_click=refresh_sentences,
+            ),
+            padding=ft.Padding(left=0, top=16, right=0, bottom=0),
+        )
+
         return ft.Container(
             content=ft.Column([
                 ft.Text(spans=spans, size=font_size, font_family="NotoJP", selectable=True, text_align=text_align),
@@ -164,6 +179,7 @@ def main(page: ft.Page):
                                         text_align=text_align),
                     ),
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER, alignment=main_align),
+                next_btn,
             ], spacing=12 if is_focus else 8, horizontal_alignment=cross_align),
             bgcolor=ft.Colors.TRANSPARENT if is_focus else SURFACE,
             border=None if is_focus else ft.Border.all(width=1, color=BORDER),
@@ -449,6 +465,12 @@ def main(page: ft.Page):
             build_grid(active_grade[0])
         page.update()
 
+    def on_keyboard(e: ft.KeyboardEvent):
+        if e.key == " " and focus_mode[0] and current_tab[0] == 0:
+            refresh_sentences()
+
+    page.on_keyboard_event = on_keyboard
+
     page.add(
         ft.Row([
             ft.Container(
@@ -480,4 +502,4 @@ def main(page: ft.Page):
     refresh_sentences()
 
 
-ft.run(main)
+ft.run(main, assets_dir="assets")
