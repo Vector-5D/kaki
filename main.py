@@ -2,6 +2,9 @@
 書き (Kaki) — Japanese Writing Practice
 """
 
+import os
+os.environ["QT_WAYLAND_APP_ID"] = "kaki"
+
 import flet as ft
 import random
 import json
@@ -66,13 +69,15 @@ def load_kanji_by_grade() -> dict:
 
 
 def main(page: ft.Page):
-    page.title = "書き — Japanese Writing Practice"
+    page.title = "Kaki — Japanese Writing Practice"
+    page.window.icon = "assets/kaki_icon.svg"
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = BG
     page.padding = 0
     page.fonts = {
         "NotoJP": "assets/NotoSansJP-Regular.ttf"
     }
+    page.update()
 
     # State
     known_kanji: set = load_known_kanji()
