@@ -2,16 +2,32 @@
 書き (Kaki) — Japanese Writing Practice
 """
 
-import os
-os.environ["QT_WAYLAND_APP_ID"] = "kaki"
-
 import flet as ft
 import random
 import json
 import os
+import fugashi
+import ipadic
 from sentences_data import (
     filter_sentences, get_kanji_in_sentence, SENTENCES
 )
+
+_tagger = fugashi.GenericTagger('-r /dev/null -d ' + ipadic.DICDIR)
+
+def _kata_to_hira(text: str) -> str:
+    return ''.join(chr(ord(c) - 0x60) if 'ァ' <= c <= 'ン' else c for c in text)
+
+def get_furigana(text: str):
+    """Return list of (original, reading) tuples. Reading is None for kana/punct."""
+    result = []
+    for word in _tagger(text):
+        orig = word.surface
+        has_kanji = any(ord(c) >= 0x4e00 and ord(c) <= 0x9fff for c in orig)
+        reading = None
+        if has_kanji and len(word.feature) > 7 and word.feature[7] != '*':
+            reading = _kata_to_hira(word.feature[7])
+        result.append((orig, reading))
+    return result
 
 APP_DIR = os.path.dirname(__file__)
 SAVE_FILE = os.path.join(APP_DIR, "known_kanji.json")
@@ -69,15 +85,13 @@ def load_kanji_by_grade() -> dict:
 
 
 def main(page: ft.Page):
-    page.title = "Kaki — Japanese Writing Practice"
-    page.window.icon = "assets/kaki_icon.svg"
+    page.title = "書き — Japanese Writing Practice"
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = BG
     page.padding = 0
     page.fonts = {
         "NotoJP": "assets/NotoSansJP-Regular.ttf"
     }
-    page.update()
 
     # State
     known_kanji: set = load_known_kanji()
@@ -85,6 +99,9 @@ def main(page: ft.Page):
     current_tab = [0]  # 0=practice, 1=picker
     active_grade = [GRADE_ORDER[0]]
     focus_mode = [False]
+    furigana_mode = [False]
+    font_scale = [1.0]
+    current_picks = []
 
     # Forward declaration for the sidebar toggle
     sidebar = ft.Ref[ft.Container]()
@@ -117,10 +134,57 @@ def main(page: ft.Page):
         on_click=toggle_focus
     )
 
+    def toggle_furigana(e):
+        furigana_mode[0] = not furigana_mode[0]
+        furigana_btn.icon_color = ACCENT if furigana_mode[0] else MUTED
+        rebuild_cards()
+        page.update()
+
+    furigana_btn = ft.IconButton(
+        icon=ft.Icons.TRANSLATE_ROUNDED,
+        icon_color=MUTED,
+        tooltip="Toggle furigana",
+        on_click=toggle_furigana
+    )
+
     def build_sentence_card(jp: str, en: str, index: int, is_focus: bool):
+        show_furigana = furigana_mode[0]
+
+        def build_furigana_row():
+            items = get_furigana(jp)
+            scale = font_scale[0]
+            base = 46 if is_focus else 26
+            font_size = int(base * scale)
+            reading_size = max(10, int(font_size * 0.38))
+            cells = []
+            for orig, reading in items:
+                has_kanji = any(ord(c) >= 0x4e00 and ord(c) <= 0x9fff for c in orig)
+                cell = ft.Column([
+                    ft.Text(
+                        reading if reading else " ",
+                        size=reading_size,
+                        color=ACCENT if reading else ft.Colors.TRANSPARENT,
+                        font_family="NotoJP",
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        orig,
+                        size=font_size,
+                        color=ACCENT if has_kanji else TEXT,
+                        weight=ft.FontWeight.W_600 if has_kanji else ft.FontWeight.NORMAL,
+                        font_family="NotoJP",
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                ], spacing=2, horizontal_alignment=ft.CrossAxisAlignment.CENTER, tight=True)
+                cells.append(cell)
+            return ft.Row(
+                cells, wrap=True, spacing=2, run_spacing=8,
+                alignment=ft.MainAxisAlignment.CENTER if is_focus else ft.MainAxisAlignment.START,
+            )
+
         spans = []
         for ch in jp:
-            if '\u4e00' <= ch <= '\u9fff':
+            if ord(ch) >= 0x4e00 and ord(ch) <= 0x9fff:
                 spans.append(ft.TextSpan(ch, style=ft.TextStyle(color=ACCENT, weight=ft.FontWeight.W_600)))
             else:
                 spans.append(ft.TextSpan(ch, style=ft.TextStyle(color=TEXT)))
@@ -138,7 +202,7 @@ def main(page: ft.Page):
         kanji_in = get_kanji_in_sentence(jp)
 
         # Adjust layouts based on Focus Mode
-        font_size = 46 if is_focus else 26
+        font_size = int((46 if is_focus else 26) * font_scale[0])
         text_align = ft.TextAlign.CENTER if is_focus else ft.TextAlign.LEFT
         cross_align = ft.CrossAxisAlignment.CENTER if is_focus else ft.CrossAxisAlignment.START
         main_align = ft.MainAxisAlignment.CENTER if is_focus else ft.MainAxisAlignment.START
@@ -153,24 +217,9 @@ def main(page: ft.Page):
             alignment=main_align
         )
 
-        next_btn = ft.Container(
-            visible=is_focus,
-            content=ft.ElevatedButton(
-                content=ft.Text("Next", size=16, weight=ft.FontWeight.W_600, color=MUTED),
-                style=ft.ButtonStyle(
-                    bgcolor={"": "#2a2a2a"},
-                    padding=ft.Padding(left=32, top=14, right=32, bottom=14),
-                    shape=ft.RoundedRectangleBorder(radius=12),
-                    elevation=0,
-                ),
-                on_click=refresh_sentences,
-            ),
-            padding=ft.Padding(left=0, top=16, right=0, bottom=0),
-        )
-
         return ft.Container(
             content=ft.Column([
-                ft.Text(spans=spans, size=font_size, font_family="NotoJP", selectable=True, text_align=text_align),
+                build_furigana_row() if show_furigana else ft.Text(spans=spans, size=font_size, font_family="NotoJP", selectable=True, text_align=text_align),
                 kanji_tags,
                 ft.Row([
                     ft.TextButton(
@@ -184,7 +233,20 @@ def main(page: ft.Page):
                                         text_align=text_align),
                     ),
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER, alignment=main_align),
-                next_btn,
+                ft.Container(
+                    visible=is_focus,
+                    content=ft.ElevatedButton(
+                        content=ft.Text("Next", size=16, weight=ft.FontWeight.W_600, color=MUTED),
+                        style=ft.ButtonStyle(
+                            bgcolor={"": "#2a2a2a"},
+                            padding=ft.Padding(left=32, top=14, right=32, bottom=14),
+                            shape=ft.RoundedRectangleBorder(radius=12),
+                            elevation=0,
+                        ),
+                        on_click=refresh_sentences,
+                    ),
+                    padding=ft.Padding(left=0, top=8, right=0, bottom=0),
+                ),
             ], spacing=12 if is_focus else 8, horizontal_alignment=cross_align),
             bgcolor=ft.Colors.TRANSPARENT if is_focus else SURFACE,
             border=None if is_focus else ft.Border.all(width=1, color=BORDER),
@@ -193,6 +255,16 @@ def main(page: ft.Page):
             padding=32 if is_focus else 20,
             margin=ft.Margin.only(bottom=12),
         )
+
+    def rebuild_cards():
+        is_focus = focus_mode[0]
+        practice_col.controls.clear()
+        practice_col.alignment = ft.MainAxisAlignment.CENTER if is_focus else ft.MainAxisAlignment.START
+        if not current_picks:
+            practice_col.controls.append(no_sent_msg)
+        else:
+            for i, (jp, en) in enumerate(current_picks):
+                practice_col.controls.append(build_sentence_card(jp, en, i, is_focus))
 
     def refresh_sentences(e=None):
         pool = filter_sentences(known_kanji)
@@ -206,8 +278,9 @@ def main(page: ft.Page):
             sent_count_lbl.value = "0 sentences available"
         else:
             limit = 1 if is_focus else min(5, len(pool))
-            picks = random.sample(pool, limit)
-            for i, (jp, en) in enumerate(picks):
+            current_picks.clear()
+            current_picks.extend(random.sample(pool, limit))
+            for i, (jp, en) in enumerate(current_picks):
                 practice_col.controls.append(build_sentence_card(jp, en, i, is_focus))
             sent_count_lbl.value = f"{len(pool):,} sentences available"
         page.update()
@@ -223,12 +296,27 @@ def main(page: ft.Page):
                     ], spacing=2),
                 ], spacing=8),
                 ft.Row([
+                    ft.Icon(ft.Icons.TEXT_FIELDS_ROUNDED, size=14, color=MUTED),
+                    ft.Slider(
+                        min=0.5, max=2.5, value=1.0,
+                        divisions=20,
+                        width=110,
+                        active_color=ACCENT,
+                        inactive_color=BORDER,
+                        thumb_color=ACCENT,
+                        on_change_end=lambda e: (
+                            font_scale.__setitem__(0, round(e.control.value, 2)),
+                            rebuild_cards(),
+                            page.update()
+                        ),
+                    ),
+                    furigana_btn,
                     focus_btn,
                     ft.IconButton(
                         icon=ft.Icons.REFRESH_ROUNDED, icon_color=ACCENT,
                         tooltip="New sentences", on_click=refresh_sentences,
                     )
-                ], spacing=4),
+                ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             padding=ft.Padding(left=0, top=0, right=0, bottom=16),
         ),
@@ -438,9 +526,7 @@ def main(page: ft.Page):
         ], expand=True, spacing=8),
     ], expand=True, spacing=16)
 
-    # ═══════════════════════════════════════════════════════════════════════
     # SHELL / NAV
-    # ═══════════════════════════════════════════════════════════════════════
     content_area = ft.Container(expand=True, padding=24)
 
     nav_practice = ft.TextButton(
@@ -473,6 +559,20 @@ def main(page: ft.Page):
     def on_keyboard(e: ft.KeyboardEvent):
         if e.key == " " and focus_mode[0] and current_tab[0] == 0:
             refresh_sentences()
+            return
+        if e.ctrl:
+            step = 0.1
+            if e.key == "+" or e.key == "=":
+                font_scale[0] = min(2.5, round(font_scale[0] + step, 2))
+                rebuild_cards()
+                page.update()
+            elif e.key == "-":
+                font_scale[0] = max(0.5, round(font_scale[0] - step, 2))
+                rebuild_cards()
+                page.update()
+        elif e.key == "F11":
+            page.window.full_screen = not page.window.full_screen
+            page.update()
 
     page.on_keyboard_event = on_keyboard
 
@@ -507,4 +607,4 @@ def main(page: ft.Page):
     refresh_sentences()
 
 
-ft.run(main, assets_dir="assets")
+ft.run(main)
