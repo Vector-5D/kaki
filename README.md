@@ -11,21 +11,22 @@ A Japanese sentence writing practice app made with Python and Flet. Select chara
 5. Use **Focus Mode** for a single large sentence, press Space or click Next to advance
 
 **Keyboard shortcuts**
-- `Space` — next sentence (focus mode)
-- `F11` — fullscreen
-- `Ctrl+` / `Ctrl-` — increase/decrease text size
+- `Space` - next sentence (focus mode)
+- `F11` - fullscreen
+- `Ctrl+` / `Ctrl-` - increase/decrease text size
 
 ## Dependencies
-- [Flet](https://flet.dev) — UI framework
-- [fugashi](https://github.com/polm/fugashi) + [ipadic](https://pypi.org/project/ipadic/) — Japanese morphological analysis for furigana
-- [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) — Japanese font (place in `assets/NotoSansJP-Regular.ttf`)
+- [Flet](https://flet.dev) - UI framework
+- [fugashi](https://github.com/polm/fugashi) + [ipadic](https://pypi.org/project/ipadic/) - Japanese morphological analysis for furigana
 
 Install dependencies:
 ```bash
 pip install flet fugashi ipadic
 ```
 
-You will also need to download the sentence data from Tatoeba and run the parse scripts to generate `sentences.json` and `kanji_by_grade.json`.
-
 ## Copyright
 Sentence data from Tatoeba (https://tatoeba.org), CC BY 2.0
+
+Kanji data from KANJIDIC2 (https://www.edrdg.org/kanjidic/kanjidic2.html), CC BY-SA 3.0
+
+[Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) by Google, SIL Open Font License 1.1
