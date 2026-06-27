@@ -8,7 +8,7 @@ A Japanese sentence writing practice app made with Python and Flet. Select chara
 2. Switch to **Practice** and copy out the sentences by hand
 3. Tap **show translation** to reveal the English after you're done
 4. Toggle furigana with the translate icon if you need reading hints
-5. Use **Focus Mode** for a single large sentence — press Space or click Next to advance
+5. Use **Focus Mode** for a single large sentence, press Space or click Next to advance
 
 **Keyboard shortcuts**
 - `Space` — next sentence (focus mode)
